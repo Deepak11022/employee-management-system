@@ -1,0 +1,40 @@
+# Development overrides: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+name: employee-management-system
+
+services:
+  mysql:
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      LOG_LEVEL_EMS: DEBUG
+      EMS_SHOW_SQL: ${EMS_SHOW_SQL:-false}
+      EMS_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-employee_management}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      args: {}
+    image: employee-management-system/frontend-dev:1.0.0
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    command: npm run dev -- --host 0.0.0.0

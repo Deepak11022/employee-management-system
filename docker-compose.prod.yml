@@ -1,0 +1,29 @@
+# Production hardening overrides: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+name: employee-management-system
+
+services:
+  mysql:
+    ports: []   # do not expose DB publicly
+    volumes:
+      - ems_mysql_data:/var/lib/mysql
+    healthcheck:
+      interval: 15s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      EMS_JWT_ACCESS_EXPIRATION_MINUTES: ${EMS_JWT_ACCESS_EXPIRATION_MINUTES:-15}
+      EMS_JWT_REFRESH_EXPIRATION_DAYS: ${EMS_JWT_REFRESH_EXPIRATION_DAYS:-7}
+      LOG_LEVEL_ROOT: INFO
+    # no backend port publishing; route through reverse proxy on the ems-network
+    ports: []
+
+  frontend:
+    # publish on loopback only; terminate TLS at reverse proxy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+
+volumes:
+  ems_mysql_data:

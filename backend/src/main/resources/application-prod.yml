@@ -1,0 +1,13 @@
+# Production overrides. All secrets from environment; nothing sensitive in this file.
+logging:
+  level:
+    root: INFO
+    com.ems: INFO
+
+server:
+  # terminate TLS at a reverse proxy / load balancer; do not serve plain HTTP directly in production
+  forward-headers-strategy: framework
+
+spring:
+  jpa:
+    show-sql: false

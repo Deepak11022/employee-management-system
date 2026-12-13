@@ -1,0 +1,9 @@
+# Development overrides. Never commit real secrets; values come from the environment / .env.
+logging:
+  level:
+    com.ems: DEBUG
+    org.hibernate.SQL: WARN
+
+spring:
+  jpa:
+    show-sql: ${EMS_SHOW_SQL:false}

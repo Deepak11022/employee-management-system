@@ -1,0 +1,14 @@
+target
+.git
+*.log
+test-output.txt
+full-test.txt
+ctrl-test.txt
+app-mysql-*.log
+hs_err_*.log
+replay_pid*.log
+.env
+.env.*
+*.key
+*.pem
+*.secrets

@@ -1,0 +1,14 @@
+package com.ems.notification.entity;
+
+public enum NotificationType {
+    LEAVE_APPLIED,
+    LEAVE_APPROVED,
+    LEAVE_REJECTED,
+    LEAVE_CANCELLED,
+    EMPLOYEE_CREATED,
+    EMPLOYEE_UPDATED,
+    EMPLOYEE_DEACTIVATED,
+    ATTENDANCE_ALERT,
+    DEPARTMENT_CREATED,
+    SYSTEM
+}

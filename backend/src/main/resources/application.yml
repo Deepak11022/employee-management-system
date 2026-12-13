@@ -1,0 +1,106 @@
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: employee-management-system
+  ai:
+    model:
+      # GeminiChatConfiguration registers the ChatModel itself when ems.ai.provider=gemini;
+      # leave Spring AI auto-configuration off unless explicitly requested.
+      chat: ${SPRING_AI_MODEL_CHAT:none}
+    retry:
+      max-attempts: ${EMS_AI_GEMINI_MAX_ATTEMPTS:4}   # provider SDK retries 429/5xx; bounded retries
+      backoff:
+        initial-interval: ${EMS_AI_GEMINI_RETRY_INITIAL_INTERVAL:1s}
+        max-interval: ${EMS_AI_GEMINI_RETRY_MAX_INTERVAL:30s}
+    google:
+      genai:
+        # Read from environment; never hardcode. GEMINI_API_KEY preferred; legacy alias supported.
+        api-key: ${GEMINI_API_KEY:${SPRING_AI_GOOGLE_GENAI_API_KEY:}}
+        chat:
+          options:
+            model: ${EMS_AI_GEMINI_MODEL:gemini-2.5-flash}
+  datasource:
+    url: ${EMS_DB_URL:jdbc:mysql://localhost:3306/employee_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8}
+    username: ${EMS_DB_USERNAME}
+    password: ${EMS_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${EMS_DB_POOL_SIZE:10}
+      connection-timeout: 20000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+        format_sql: false
+    show-sql: ${EMS_SHOW_SQL:false}
+  flyway:
+    enabled: ${EMS_FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  mvc:
+    problemdetails:
+      enabled: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+# Container health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    db:
+      enabled: true
+
+ems:
+  jwt:
+    secret: ${EMS_JWT_SECRET}          # REQUIRED. No default; set a 32+ byte random secret in the environment.
+    access-token-expiration-minutes: ${EMS_JWT_ACCESS_EXPIRATION_MINUTES:15}
+    refresh-token-expiration-days: ${EMS_JWT_REFRESH_EXPIRATION_DAYS:7}
+    issuer: ${EMS_JWT_ISSUER:ems}
+  cors:
+    allowed-origins: ${EMS_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  security:
+    hr-permissions: ${EMS_HR_PERMISSIONS:}   # comma-separated subset; empty = all HR operations
+  admin:
+    email: ${EMS_ADMIN_EMAIL:}               # optional first-admin bootstrap
+    password: ${EMS_ADMIN_PASSWORD:}
+    registration-setup-token: ${EMS_ADMIN_REGISTRATION_SETUP_TOKEN:}   # one-time initial admin; server-side only
+  auth:
+    signup-rate-limit:
+      max-requests: ${EMS_SIGNUP_RATE_LIMIT_MAX_REQUESTS:5}      # per client IP per window; per instance; 0 disables
+      window-seconds: ${EMS_SIGNUP_RATE_LIMIT_WINDOW_SECONDS:300}
+  ai:
+    provider: ${EMS_AI_PROVIDER:internal}    # none | internal | gemini
+    max-context-records: ${EMS_AI_MAX_CONTEXT_RECORDS:50}
+    rate-limit:
+      max-requests: ${EMS_AI_RATE_LIMIT_MAX_REQUESTS:20}   # per authenticated user per window; per instance; 0 disables
+      window-seconds: ${EMS_AI_RATE_LIMIT_WINDOW_SECONDS:60}
+    gemini:
+      connect-timeout: ${EMS_AI_GEMINI_CONNECT_TIMEOUT:10s}
+      response-timeout: ${EMS_AI_GEMINI_RESPONSE_TIMEOUT:30s}
+      max-response-tokens: ${EMS_AI_GEMINI_MAX_RESPONSE_TOKENS:800}   # provider output-token cap; 0 uses provider default
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.ems: ${LOG_LEVEL_EMS:INFO}
+    org.springframework.security: ${LOG_LEVEL_SECURITY:WARN}
+    org.hibernate: WARN

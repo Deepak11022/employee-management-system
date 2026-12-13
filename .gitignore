@@ -1,0 +1,34 @@
+# Build outputs
+backend/target/
+backend/*.log
+backend/hs_err_*.log
+backend/test-output.txt
+backend/full-test.txt
+backend/ctrl-test.txt
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/*.log
+frontend/build.log
+frontend/test.log
+frontend/npm-install.log
+frontend/tsconfig.tsbuildinfo
+
+# Secrets / local env
+.env
+.env.local
+*.env
+!.env.example
+!frontend/.env.example
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-secrets.yml
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# OS / temp
+*.tmp
+*.bak
