@@ -1,6 +1,6 @@
-import { Box, Button, Grid, MenuItem, TextField } from '@mui/material';
+import { Autocomplete, Box, Button, Grid, MenuItem, TextField } from '@mui/material';
 import { ChangeEvent, FormEvent, useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Department, Employee, EmploymentStatus, EmploymentType } from '../../types';
@@ -61,12 +61,13 @@ interface Props {
   mode: 'create' | 'edit';
   employee?: Employee | null;
   departments: Department[];
+  designations?: { id: number; name: string }[];
   submitting?: boolean;
   onSubmit: (values: EmployeeFormValues) => void | Promise<void>;
   onCancel?: () => void;
 }
 
-export function EmployeeForm({ mode, employee, departments, submitting, onSubmit, onCancel }: Props) {
+export function EmployeeForm({ mode, employee, departments, designations = [], submitting, onSubmit, onCancel }: Props) {
   const schema = mode === 'create'
     ? baseSchema.extend({ password: z.string().min(8, 'Password must be at least 8 characters').max(100) })
     : baseSchema.omit({ password: true });
@@ -74,9 +75,9 @@ export function EmployeeForm({ mode, employee, departments, submitting, onSubmit
   const resolver = zodResolver(schema) as never;
 
   const malformedDateFields = useRef<Partial<Record<StrictDateName, boolean>>>({});
-  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<EmployeeFormValues>({
+  const { register, handleSubmit, reset, setError, control, formState: { errors } } = useForm<EmployeeFormValues>({
     resolver,
-    defaultValues: { employmentType: 'FULL_TIME', employmentStatus: 'ACTIVE', joiningDate: todayLocalDateString() },
+    defaultValues: { employmentType: 'FULL_TIME', employmentStatus: 'ACTIVE', joiningDate: todayLocalDateString(), designation: '', departmentId: '' },
   });
 
   useEffect(() => {
@@ -85,7 +86,8 @@ export function EmployeeForm({ mode, employee, departments, submitting, onSubmit
         employeeCode: employee.employeeCode, firstName: employee.firstName, lastName: employee.lastName,
         email: employee.email, phone: employee.phone ?? '', dateOfBirth: sanitizeStrictDate(employee.dateOfBirth),
         gender: employee.gender ?? '', address: employee.address ?? '', joiningDate: sanitizeStrictDate(employee.joiningDate),
-        designation: employee.designation, departmentId: employee.departmentId ? String(employee.departmentId) : '',
+        designation: employee.designation ?? '',
+        departmentId: employee.departmentId ? String(employee.departmentId) : '',
         employmentType: (employee.employmentType as EmploymentType) ?? 'FULL_TIME',
         employmentStatus: (employee.employmentStatus as EmploymentStatus) ?? 'ACTIVE',
         managerId: employee.managerId ? String(employee.managerId) : '', profileImage: employee.profileImage ?? '',
@@ -172,12 +174,59 @@ export function EmployeeForm({ mode, employee, departments, submitting, onSubmit
         </Grid>
         <Grid item xs={12}><TextField fullWidth label="Address" multiline minRows={2} error={!!errors.address} helperText={errors.address?.message} {...register('address')} /></Grid>
         {dateField('joiningDate', 'Joining Date', MAX_SUPPORTED_DATE)}
-        {field('designation', 'Designation')}
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth select label="Department" error={!!errors.departmentId} helperText={errors.departmentId?.message} {...register('departmentId')}>
-            <MenuItem value="">— None —</MenuItem>
-            {departments.map((d) => <MenuItem key={d.id} value={String(d.id)}>{d.name}</MenuItem>)}
-          </TextField>
+          <Controller
+            name="designation"
+            control={control}
+            render={({ field: f }) => (
+              <Autocomplete
+                options={designations.map((d) => d.name)}
+                value={f.value || null}
+                onChange={(_, value) => f.onChange(value ?? '')}
+                onBlur={f.onBlur}
+                isOptionEqualToValue={(option, value) => option === value}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Designation"
+                    placeholder="Select a designation"
+                    error={!!errors.designation}
+                    helperText={(errors.designation?.message as string) ?? ''}
+                    inputRef={f.ref}
+                  />
+                )}
+              />
+            )}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <Controller
+            name="departmentId"
+            control={control}
+            render={({ field: f }) => {
+              const selected = departments.find((d) => String(d.id) === f.value) ?? null;
+              return (
+                <Autocomplete
+                  options={departments}
+                  value={selected}
+                  onChange={(_, value) => f.onChange(value ? String(value.id) : '')}
+                  onBlur={f.onBlur}
+                  getOptionLabel={(option) => option.name}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Department"
+                      placeholder="Select a department"
+                      error={!!errors.departmentId}
+                      helperText={(errors.departmentId?.message as string) ?? ''}
+                      inputRef={f.ref}
+                    />
+                  )}
+                />
+              );
+            }}
+          />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth select label="Employment Type" error={!!errors.employmentType} helperText={errors.employmentType?.message} {...register('employmentType')}>

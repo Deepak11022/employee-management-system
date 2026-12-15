@@ -7,6 +7,7 @@ import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { Loading } from '../../components/feedback/Loading';
 import { useAsync } from '../../hooks/useAsync';
 import { departmentApi } from '../../api/departmentApi';
+import { designationApi } from '../../api/designationApi';
 import { employeeApi, EmployeePayload } from '../../api/employeeApi';
 import { toApiError } from '../../api/client';
 
@@ -26,6 +27,7 @@ function toPayload(v: EmployeeFormValues, includePassword: boolean): EmployeePay
 export function AddEmployeePage() {
   const navigate = useNavigate();
   const { data: departments } = useAsync(() => departmentApi.list(), []);
+  const { data: designations } = useAsync(() => designationApi.list(), []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -33,7 +35,7 @@ export function AddEmployeePage() {
       <PageHeader title="Add Employee" subtitle="Create a new employee record and login account" />
       {error && <ErrorAlert message={error} />}
       <Paper elevation={0} sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}>
-        <EmployeeForm mode="create" departments={departments ?? []} submitting={submitting}
+        <EmployeeForm mode="create" departments={departments ?? []} designations={designations ?? []} submitting={submitting}
           onCancel={() => navigate(-1)}
           onSubmit={async (values) => {
             setSubmitting(true); setError(null);
@@ -50,6 +52,7 @@ export function EditEmployeePage() {
   const employeeId = Number(id);
   const navigate = useNavigate();
   const { data: departments } = useAsync(() => departmentApi.list(), []);
+  const { data: designations } = useAsync(() => designationApi.list(), []);
   const { data: employee, loading, error } = useAsync(() => employeeApi.get(employeeId), [employeeId]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export function EditEmployeePage() {
       <PageHeader title="Edit Employee" subtitle={employee ? `${employee.firstName} ${employee.lastName}` : ''} />
       {submitError && <ErrorAlert message={submitError} />}
       <Paper elevation={0} sx={{ p: 3, border: '1px solid', borderColor: 'divider' }}>
-        <EmployeeForm mode="edit" employee={employee} departments={departments ?? []} submitting={submitting}
+        <EmployeeForm mode="edit" employee={employee} departments={departments ?? []} designations={designations ?? []} submitting={submitting}
           onCancel={() => navigate(-1)}
           onSubmit={async (values) => {
             setSubmitting(true); setSubmitError(null);

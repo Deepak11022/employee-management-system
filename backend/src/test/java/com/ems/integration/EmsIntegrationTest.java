@@ -2,6 +2,8 @@ package com.ems.integration;
 
 import com.ems.auth.entity.User;
 import com.ems.auth.repository.UserRepository;
+import com.ems.designation.entity.Designation;
+import com.ems.designation.repository.DesignationRepository;
 import com.ems.leave.entity.LeaveType;
 import com.ems.leave.repository.LeaveTypeRepository;
 import com.ems.security.JwtService;
@@ -37,6 +39,7 @@ class EmsIntegrationTest {
     @Autowired LeaveTypeRepository leaveTypeRepository;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired JwtService jwtService;
+    @Autowired DesignationRepository designationRepository;
 
     private static final String ADMIN_EMAIL = "admin@example.com";
     private static final String ADMIN_PASSWORD = "admin-password-123";
@@ -45,6 +48,12 @@ class EmsIntegrationTest {
     void reset() {
         userRepository.deleteAll();   // other repos cleaned per test transactionally? not @Transactional; keep simple
         // clean attendance/leave etc.
+        if (designationRepository.findByNameIgnoreCase("Software Developer").isEmpty()) {
+            Designation d = new Designation();
+            d.setName("Software Developer");
+            d.setActive(true);
+            designationRepository.save(d);
+        }
     }
 
     private String login(String email, String password) throws Exception {
@@ -101,7 +110,7 @@ class EmsIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.ofEntries(
                                 Map.entry("firstName", "Ada"), Map.entry("lastName", "Lovelace"),
                                 Map.entry("email", employeeEmail), Map.entry("joiningDate", LocalDate.now().toString()),
-                                Map.entry("designation", "Engineer"), Map.entry("departmentId", departmentId),
+                                Map.entry("designation", "Software Developer"), Map.entry("departmentId", departmentId),
                                 Map.entry("employmentType", "FULL_TIME"), Map.entry("employmentStatus", "ACTIVE"),
                                 Map.entry("password", employeePassword)))))
                 .andExpect(status().isCreated()).andReturn();
@@ -115,7 +124,7 @@ class EmsIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.ofEntries(
                                 Map.entry("firstName", "Ada"), Map.entry("lastName", "X"),
                                 Map.entry("email", employeeEmail), Map.entry("joiningDate", LocalDate.now().toString()),
-                                Map.entry("designation", "Engineer"), Map.entry("employmentType", "FULL_TIME"),
+                                Map.entry("designation", "Software Developer"), Map.entry("employmentType", "FULL_TIME"),
                                 Map.entry("password", employeePassword)))))
                 .andExpect(status().isConflict());
 

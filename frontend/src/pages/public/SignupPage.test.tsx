@@ -4,18 +4,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { SignupPage } from './SignupPage';
 import { authApi } from '../../api/authApi';
+import { designationApi } from '../../api/designationApi';
 
 vi.mock('../../api/authApi', () => ({ authApi: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn() } }));
+vi.mock('../../api/designationApi', () => ({ designationApi: { list: vi.fn() } }));
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ user: null, login: vi.fn(), logout: vi.fn(), refresh: vi.fn() }) }));
 
 const mockedSignup = vi.mocked(authApi.signup);
+const mockedDesignations = vi.mocked(designationApi.list);
 
 function renderPage() { return render(<MemoryRouter><SignupPage /></MemoryRouter>); }
 
-beforeEach(() => { vi.clearAllMocks(); mockedSignup.mockResolvedValue(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockedSignup.mockResolvedValue();
+  mockedDesignations.mockResolvedValue([
+    { id: 1, name: 'Software Developer', active: true },
+    { id: 2, name: 'QA Engineer', active: true },
+  ]);
+});
 
 describe('SignupPage', () => {
-  it('renders required fields and sign-in link; no privilege fields', () => {
+  it('renders required fields and sign-in link; no privilege fields', async () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Create employee account' })).toBeInTheDocument();
     expect(screen.getByLabelText('First name')).toBeInTheDocument();
@@ -37,7 +47,10 @@ describe('SignupPage', () => {
     await user.type(screen.getByLabelText('Email'), 'ada@example.com');
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.type(screen.getByLabelText('Confirm password'), 'password123');
-    await user.type(screen.getByLabelText('Designation'), 'Engineer');
+    const designationInput = screen.getByLabelText('Designation');
+    await user.click(designationInput);
+    await user.type(designationInput, 'Software Developer');
+    await user.keyboard('{ArrowDown}{Enter}');
     return user;
   }
 
@@ -48,7 +61,7 @@ describe('SignupPage', () => {
 
     expect(mockedSignup).toHaveBeenCalledWith(expect.objectContaining({
       firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com',
-      password: 'password123', designation: 'Engineer', employmentType: 'FULL_TIME',
+      password: 'password123', designation: 'Software Developer', employmentType: 'FULL_TIME',
     }));
     const arg = mockedSignup.mock.calls[0][0];
     expect(arg).not.toHaveProperty('confirmPassword');

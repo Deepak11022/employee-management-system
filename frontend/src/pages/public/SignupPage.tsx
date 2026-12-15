@@ -1,12 +1,13 @@
-import { Alert, Box, Button, Container, MenuItem, Paper, TextField, Typography } from '@mui/material';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Alert, Autocomplete, Box, Button, Container, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { toApiError } from '../../api/client';
 import { authApi } from '../../api/authApi';
+import { designationApi } from '../../api/designationApi';
 
 const EMPLOYMENT_TYPES = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERN', 'TEMPORARY', 'CONSULTANT'] as const;
 
@@ -37,14 +38,19 @@ export function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [designations, setDesignations] = useState<string[]>([]);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       firstName: '', lastName: '', email: '', password: '', confirmPassword: '',
       designation: '', joiningDate: todayLocalDateString(), employmentType: 'FULL_TIME',
     },
   });
+
+  useEffect(() => {
+    designationApi.list().then((items) => setDesignations(items.map((d) => d.name))).catch(() => setDesignations([]));
+  }, []);
 
   if (user) return <Navigate to="/" replace />;
 
@@ -93,8 +99,29 @@ export function SignupPage() {
                   error={!!errors.password} helperText={errors.password?.message ?? 'At least 8 characters'} {...register('password')} />
                 <TextField label="Confirm password" type="password" fullWidth margin="normal" autoComplete="new-password"
                   error={!!errors.confirmPassword} helperText={errors.confirmPassword?.message} {...register('confirmPassword')} />
-                <TextField label="Designation" fullWidth margin="normal"
-                  error={!!errors.designation} helperText={errors.designation?.message} {...register('designation')} />
+                <Controller
+                  name="designation"
+                  control={control}
+                  render={({ field }) => (
+                    <Autocomplete
+                      options={designations}
+                      value={field.value || null}
+                      onChange={(_, value) => field.onChange(value ?? '')}
+                      onBlur={field.onBlur}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="Designation"
+                          placeholder="Select a designation"
+                          margin="normal"
+                          error={!!errors.designation}
+                          helperText={errors.designation?.message}
+                          inputRef={field.ref}
+                        />
+                      )}
+                    />
+                  )}
+                />
                 <TextField label="Joining date" type="date" fullWidth margin="normal" InputLabelProps={{ shrink: true }}
                   error={!!errors.joiningDate} helperText={errors.joiningDate?.message} {...register('joiningDate')} />
                 <TextField label="Employment type" select fullWidth margin="normal"

@@ -2,11 +2,14 @@ package com.ems.auth;
 
 import com.ems.auth.entity.User;
 import com.ems.auth.repository.UserRepository;
+import com.ems.designation.entity.Designation;
+import com.ems.designation.repository.DesignationRepository;
 import com.ems.employee.entity.Employee;
 import com.ems.employee.repository.EmployeeRepository;
 import com.ems.security.Role;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,8 +40,19 @@ class SignupIntegrationTest {
     @Autowired ObjectMapper objectMapper;
     @Autowired UserRepository userRepository;
     @Autowired EmployeeRepository employeeRepository;
+    @Autowired DesignationRepository designationRepository;
 
     private final List<String> createdEmails = new ArrayList<>();
+
+    @BeforeEach
+    void ensureDesignation() {
+        if (designationRepository.findByNameIgnoreCase("Software Developer").isEmpty()) {
+            Designation d = new Designation();
+            d.setName("Software Developer");
+            d.setActive(true);
+            designationRepository.save(d);
+        }
+    }
 
     @AfterEach
     void cleanupCreatedRecords() {
@@ -82,7 +96,7 @@ class SignupIntegrationTest {
         assertThat(employee.getEmployeeCode()).isNotBlank();
         assertThat(employee.getFirstName()).isEqualTo("Ada");
         assertThat(employee.getLastName()).isEqualTo("Lovelace");
-        assertThat(employee.getDesignation()).isEqualTo("Engineer");
+        assertThat(employee.getDesignation()).isEqualTo("Software Developer");
         assertThat(employee.getDepartment()).isNull();   // cannot inject department; HR/admin can assign
         assertThat(employee.getManager()).isNull();
 
@@ -117,7 +131,7 @@ class SignupIntegrationTest {
         payload.put("lastName", "Lovelace");
         payload.put("email", email);
         payload.put("password", password);
-        payload.put("designation", "Engineer");
+        payload.put("designation", "Software Developer");
         payload.put("joiningDate", LocalDate.now().toString());
         payload.put("employmentType", "FULL_TIME");
         return payload;

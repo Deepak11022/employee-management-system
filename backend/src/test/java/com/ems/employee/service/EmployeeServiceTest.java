@@ -7,6 +7,7 @@ import com.ems.common.audit.AuditService;
 import com.ems.common.exception.ConflictException;
 import com.ems.common.exception.BusinessRuleException;
 import com.ems.department.repository.DepartmentRepository;
+import com.ems.designation.service.DesignationService;
 import com.ems.employee.dto.EmployeeCreateRequest;
 import com.ems.employee.entity.Employee;
 import com.ems.employee.entity.EmploymentStatus;
@@ -40,18 +41,20 @@ class EmployeeServiceTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock NotificationService notificationService;
     @Mock AuditService auditService;
+    @Mock DesignationService designationService;
 
     EmployeeService service;
 
     @BeforeEach
     void setUp() {
         service = new EmployeeService(employeeRepository, departmentRepository, userRepository,
-                refreshTokenRepository, passwordEncoder, notificationService, auditService, new EmployeeMapper());
+                refreshTokenRepository, passwordEncoder, notificationService, auditService,
+                new EmployeeMapper(), designationService);
     }
 
     private EmployeeCreateRequest createRequest(String email, String code) {
         return new EmployeeCreateRequest(code, "Ada", "Lovelace", email, null, null, Gender.FEMALE, null,
-                LocalDate.of(2024, 1, 15), "Engineer", null, EmploymentType.FULL_TIME, EmploymentStatus.ACTIVE,
+                LocalDate.of(2024, 1, 15), "Software Developer", null, EmploymentType.FULL_TIME, EmploymentStatus.ACTIVE,
                 null, null, "password123");
     }
 
@@ -63,14 +66,14 @@ class EmployeeServiceTest {
         when(employeeRepository.findAllEmployeeCodes()).thenReturn(List.of("EMP-000001", "EMP-000003", "OTHER"));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> { User u = inv.getArgument(0); return u; });
         when(passwordEncoder.encode("password123")).thenReturn("$2a$12$hashedvalue");
-        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> {
-            Employee e = inv.getArgument(0); return e;
-        });
+        when(designationService.requireValidDesignation("Software Developer")).thenReturn("Software Developer");
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
 
         var response = service.create(createRequest("ada@example.com", null), 1L);
 
         assertThat(response.firstName()).isEqualTo("Ada");
         assertThat(response.email()).isEqualTo("ada@example.com");
+        assertThat(response.designation()).isEqualTo("Software Developer");
         // generated code picks highest EMP- number + 1
         assertThat(response.employeeCode()).isEqualTo("EMP-000004");
         // BCrypt-encoded, never plaintext
@@ -107,6 +110,21 @@ class EmployeeServiceTest {
     }
 
     @Test
+    void create_rejects_invalid_designation() {
+        when(employeeRepository.existsByEmailIgnoreCase(anyString())).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase(anyString())).thenReturn(false);
+        when(employeeRepository.existsByEmployeeCode(anyString())).thenReturn(false);
+        when(employeeRepository.findAllEmployeeCodes()).thenReturn(List.of());
+        when(designationService.requireValidDesignation("Software Developer"))
+                .thenThrow(new BusinessRuleException("Invalid designation. Select a value from the managed designation list."));
+
+        assertThatThrownBy(() -> service.create(createRequest("ada@example.com", null), 1L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("Invalid designation");
+        verify(employeeRepository, never()).save(any());
+    }
+
+    @Test
     void update_rejects_employee_self_manager() {
         Employee employee = new Employee();
         employee.setId(7L);
@@ -117,7 +135,7 @@ class EmployeeServiceTest {
         when(employeeRepository.findByEmployeeCode(anyString())).thenReturn(Optional.of(employee));
 
         var req = new com.ems.employee.dto.EmployeeUpdateRequest("EMP-000007", "A", "B", "a@example.com",
-                null, null, null, null, LocalDate.now(), "Dev", null, EmploymentType.FULL_TIME,
+                null, null, null, null, LocalDate.now(), "Software Developer", null, EmploymentType.FULL_TIME,
                 EmploymentStatus.ACTIVE, 7L, null);
         assertThatThrownBy(() -> service.update(7L, req, 1L))
                 .isInstanceOf(BusinessRuleException.class)

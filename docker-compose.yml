@@ -58,6 +58,8 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       LOG_LEVEL_ROOT: ${LOG_LEVEL_ROOT:-INFO}
       TZ: UTC
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
     depends_on:
       mysql:
         condition: service_healthy

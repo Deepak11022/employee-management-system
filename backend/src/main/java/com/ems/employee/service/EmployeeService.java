@@ -10,6 +10,7 @@ import com.ems.common.exception.ResourceNotFoundException;
 import com.ems.common.response.PageResponse;
 import com.ems.department.entity.Department;
 import com.ems.department.repository.DepartmentRepository;
+import com.ems.designation.service.DesignationService;
 import com.ems.employee.dto.EmployeeCreateRequest;
 import com.ems.employee.dto.EmployeeResponse;
 import com.ems.employee.dto.EmployeeUpdateRequest;
@@ -44,6 +45,7 @@ public class EmployeeService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final EmployeeMapper mapper;
+    private final DesignationService designationService;
 
     public EmployeeService(EmployeeRepository employeeRepository,
                            DepartmentRepository departmentRepository,
@@ -52,7 +54,8 @@ public class EmployeeService {
                            PasswordEncoder passwordEncoder,
                            NotificationService notificationService,
                            AuditService auditService,
-                           EmployeeMapper mapper) {
+                           EmployeeMapper mapper,
+                           DesignationService designationService) {
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.userRepository = userRepository;
@@ -61,6 +64,7 @@ public class EmployeeService {
         this.notificationService = notificationService;
         this.auditService = auditService;
         this.mapper = mapper;
+        this.designationService = designationService;
     }
 
     // ---------- queries ----------
@@ -126,6 +130,7 @@ public class EmployeeService {
 
         Department department = resolveDepartment(request.departmentId());
         Employee manager = resolveManager(request.managerId(), null);
+        String designation = designationService.requireValidDesignation(request.designation());
 
         EmploymentStatus status = request.employmentStatus() == null ? EmploymentStatus.ACTIVE : request.employmentStatus();
 
@@ -148,7 +153,7 @@ public class EmployeeService {
         employee.setGender(request.gender());
         employee.setAddress(blankToNull(request.address()));
         employee.setJoiningDate(request.joiningDate());
-        employee.setDesignation(request.designation().trim());
+        employee.setDesignation(designation);
         employee.setDepartment(department);
         employee.setEmploymentType(request.employmentType());
         employee.setEmploymentStatus(status);
@@ -196,6 +201,7 @@ public class EmployeeService {
 
         Department department = resolveDepartment(request.departmentId());
         Employee manager = resolveManager(request.managerId(), id);
+        String designation = designationService.requireValidDesignation(request.designation());
 
         // sync login email if changed
         if (employee.getUserId() != null && !employee.getEmail().equalsIgnoreCase(email)) {
@@ -215,7 +221,7 @@ public class EmployeeService {
         employee.setGender(request.gender());
         employee.setAddress(blankToNull(request.address()));
         employee.setJoiningDate(request.joiningDate());
-        employee.setDesignation(request.designation().trim());
+        employee.setDesignation(designation);
         employee.setDepartment(department);
         employee.setEmploymentType(request.employmentType());
         if (request.employmentStatus() != null) {

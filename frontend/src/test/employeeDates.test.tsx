@@ -11,11 +11,14 @@ import {
 
 function renderCreate() {
   const onSubmit = vi.fn();
-  render(<EmployeeForm mode="create" departments={[]} onSubmit={onSubmit} />);
+  render(<EmployeeForm mode="create" departments={[]} designations={[{ id: 1, name: 'Software Developer' }]} onSubmit={onSubmit} />);
   fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Ada' } });
   fireEvent.change(screen.getByLabelText(/last name/i), { target: { value: 'Lovelace' } });
   fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'ada@example.com' } });
-  fireEvent.change(screen.getByLabelText(/designation/i), { target: { value: 'Engineer' } });
+  const designationInput = screen.getByLabelText(/designation/i);
+  fireEvent.mouseDown(designationInput);
+  const option = screen.getByRole('option', { name: 'Software Developer' });
+  fireEvent.click(option);
   fireEvent.change(screen.getByLabelText(/initial password/i), { target: { value: 'password123' } });
   return onSubmit;
 }
