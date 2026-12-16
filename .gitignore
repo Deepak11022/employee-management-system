@@ -32,3 +32,12 @@ backend/src/main/resources/application-secrets.yml
 # OS / temp
 *.tmp
 *.bak
+
+# Database backups and migration files
+backups/
+*.sql
+*.dump
+.env
+k8s/mysql-secret.env
+# Database backup files
+*.dump
